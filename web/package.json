@@ -1,0 +1,15 @@
+{
+  "name": "glazework-web",
+  "private": true,
+  "type": "module",
+  "description": "Static page for Glazework: recorded frames, stage timings and a Canvas 2D fill-rule explainer.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/raster.test.ts",
+    "e2e": "node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.0"
+  }
+}

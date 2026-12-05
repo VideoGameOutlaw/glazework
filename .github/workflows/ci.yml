@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cxx: g++
+          - os: ubuntu-latest
+            cxx: clang++
+          - os: macos-15
+            cxx: clang++
+    runs-on: ${{ matrix.os }}
+    env:
+      CXX: ${{ matrix.cxx }}
+      BUILD_DIR: ${{ github.workspace }}/../glazework-build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run tests (CMake, -ffp-contract=off)
+        run: sh scripts/build.sh
+      - name: Every source file compiles on its own
+        run: |
+          for f in src/*.cpp tests/*.cpp; do
+            $CXX -std=c++20 -ffp-contract=off -Isrc -fsyntax-only "$f"
+          done
+      - name: Planted bugs are all caught
+        run: sh scripts/planted_bugs.sh
+      - name: Render each scene
+        run: |
+          for s in cube terrain courtyard; do
+            "$BUILD_DIR/glazework" render "$s" --width 320 --height 180 --out "$BUILD_DIR/$s.png"
+          done
+
+  sanitizers:
+    # ASan + UBSan, with float-to-int overflow checks: some regression tests
+    # (NaN colours, NaN maths) only fail under UBSan when their fix is missing.
+    runs-on: ubuntu-latest
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run tests with sanitizers
+        run: |
+          cmake -S . -B ../glazework-san -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all"
+          cmake --build ../glazework-san -j 4
+          ../glazework-san/glaze_tests
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: TypeScript coverage maths matches the C++ fixture
+        run: node --test web/test/raster.test.ts
+      - name: Build the static page
+        run: node web/build.mjs

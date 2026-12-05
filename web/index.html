@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glazework: a software GPU pipeline in C++20</title>
+<meta name="description" content="Frames and per-stage timings from a CPU rasterizer, plus an interactive explainer of edge functions, tiles and the top-left fill rule.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Glazework</h1>
+  <p class="lede">A GPU-style rasterization pipeline that runs entirely on the CPU: a small shading language compiled to bytecode, homogeneous clipping, tile-binned rasterization with 8-bit sub-pixel edge functions, 4x MSAA and trilinear texturing. Everything below was rendered by the C++ program; this page only shows the recorded frames.</p>
+  <p class="links"><a href="https://github.com/VideoGameOutlaw/glazework">Source on GitHub</a></p>
+</header>
+
+<main>
+  <section id="gallery" aria-labelledby="gallery-title">
+    <h2 id="gallery-title">Recorded frames</h2>
+    <div class="tabs" data-tabs role="group" aria-label="Scene"></div>
+    <figure>
+      <img alt="" decoding="async">
+      <figcaption data-frame-label></figcaption>
+    </figure>
+    <div class="frame-controls">
+      <label for="frame-slider">Frame</label>
+      <input id="frame-slider" name="frame" type="range" min="0" max="0" value="0">
+      <button type="button" name="play">Play</button>
+    </div>
+    <h3>Frame-time breakdown</h3>
+    <div class="bars" data-bars></div>
+    <dl class="counters" data-counters></dl>
+    <p class="note" data-note></p>
+  </section>
+
+  <section id="explainer" aria-labelledby="explainer-title">
+    <h2 id="explainer-title">Edge functions, tiles and the fill rule</h2>
+    <p>Drag the vertices. The coverage is computed by the same integer maths as the C++ rasterizer (a test checks both against each other): vertices snap to 1/256 pixel, each edge gets an edge function E(x, y) = dx·(y − y0) − dy·(x − x0), and a sample is inside when all three are non-negative. When a sample lies exactly on an edge (E = 0), only top and left edges claim it, so two triangles that share an edge never both cover it.</p>
+    <div class="controls">
+      <label>Preset
+        <select name="preset">
+          <option value="shared" selected>Shared edge</option>
+          <option value="rect">Rectangle through pixel centres</option>
+          <option value="single">Single triangle</option>
+          <option value="sliver">Sliver</option>
+        </select>
+      </label>
+      <label>Samples
+        <select name="samples">
+          <option value="1">1 per pixel</option>
+          <option value="4" selected>4x MSAA</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="tiles" checked> Show 4x4 tiles</label>
+    </div>
+    <div class="canvas-wrap"><canvas aria-label="Rasterization explainer grid" role="img"></canvas></div>
+    <p class="legend">Thick solid edges are top or left edges; dashed edges are bottom or right edges. Filled dots are covered samples, hollow dots are not, a red ring would mean a sample was covered twice. Shaded tiles are the ones the binner would send the triangle to.</p>
+    <pre class="info" data-info></pre>
+  </section>
+</main>
+
+<footer>
+  <p>Built by Claude Opus 5.5, published as an experiment. MIT licence.</p>
+</footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>
